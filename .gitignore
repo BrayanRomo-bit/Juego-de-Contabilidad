@@ -1,0 +1,10 @@
+# Entornos virtuales
+venv/
+env/
+
+# Archivos de la base de datos local
+db.sqlite3
+
+# Archivos compilados de Python que no sirven en otras PC
+__pycache__/
+*.pyc

@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Contable - {{ nivel.titulo }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+    
+    <style>
+        body { background-color: #0f172a; color: #f8fafc; font-family: 'Segoe UI', system-ui, sans-serif; }
+        .card { background-color: #1e293b; border: 1px solid #334155; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+        
+        h1, h2, h3, h4, h5, h6 { color: #f8fafc !important; font-weight: 700; }
+        .text-info { color: #38bdf8 !important; } 
+        .text-warning { color: #fbbf24 !important; } 
+        .text-muted { color: #cbd5e1 !important; }
+        p, span, div { color: #f1f5f9; } 
+
+        .zona-drop { min-height: 120px; border: 2px dashed #475569; transition: 0.3s; background-color: #0f172a; }
+        .correcto-contorno { border: 4px solid #10b981 !important; background-color: #064e3b !important; }
+        .incorrecto-contorno { border: 4px solid #ef4444 !important; background-color: #7f1d1d !important; }
+        
+        .ficha-arrastrable { 
+            cursor: grab; background-color: #334155 !important; color: #ffffff !important; 
+            border: 2px solid #38bdf8 !important; font-weight: 800 !important; font-size: 1.1rem;
+        }
+        
+        .btn-outline-info { color: #38bdf8; border: 2px solid #38bdf8; font-weight: 600; transition: 0.3s; }
+        .btn-outline-info:hover { background-color: #38bdf8; color: #0f172a; }
+
+        /* Reporte Cascada Limpio */
+        .linea-reporte { border-left: 4px solid #38bdf8; padding-left: 15px; background: #1e293b; border-bottom: 1px solid #334155; }
+        .monto-negativo { color: #f87171 !important; font-weight: bold; }
+        .monto-positivo { color: #4ade80 !important; font-weight: bold; }
+    </style>
+</head>
+<body class="d-flex align-items-center min-vh-100 py-5">
+
+    <div class="container" style="max-width: 900px;">
+        <h1 class="text-center text-info mb-4">{{ nivel.titulo }}</h1>
+
+        <div id="pantalla-introduccion" class="card p-5 text-center rounded-4">
+            <h3 class="mb-4">Misión del Nivel</h3>
+            <p class="fs-5 mb-4">{{ nivel.texto_introduccion }}</p>
+            <button id="btnComenzar" class="btn btn-info btn-lg px-5 py-3 fw-bold text-dark">¡INICIAR DESAFÍO!</button>
+        </div>
+
+        <div id="pantalla-juego" class="card p-4 rounded-4" style="display: none;">
+            
+            <div class="d-flex justify-content-between align-items-center mb-4 border-bottom border-secondary pb-2">
+                <span class="fs-5 fw-bold text-info">Progreso: <span id="actual">1</span> / <span id="total-cont">0</span></span>
+                <span id="label-timer" class="fs-4 text-warning fw-bold" {% if nivel.tipo_mecanica != 'trivia' %}style="display: none;"{% endif %}>
+                    ⏳ <span id="timer">60</span>s
+                </span>
+            </div>
+
+            <div id="interfaz-juego">
+                <!-- Ficha a arrastrar -->
+                <div id="area-fichas" class="justify-content-center mb-4" style="display: none;">
+                    <div id="zona-origen" class="p-3 w-75 bg-dark border border-info rounded text-center"></div>
+                </div>
+
+                <!-- CONTENEDORES -->
+                <div id="contenedor-trivia" style="display: none;">
+                    <h4 id="pregunta-texto" class="mb-5 text-center px-3 fw-bold text-white"></h4>
+                    <div class="d-grid gap-3" id="opciones-trivia"></div>
+                </div>
+
+                <!-- Corrección de ID: Se agregó el guion bajo cuenta_t -->
+                <div id="contenedor-cuenta_t" style="display: none;">
+                    <div class="row">
+                        <div class="col-6">
+                            <h5 class="bg-primary text-white py-2 text-center rounded-top">DEBE</h5>
+                            <div id="drop-debe" class="zona-drop p-3 rounded-bottom" data-val="debe"></div>
+                        </div>
+                        <div class="col-6">
+                            <h5 class="bg-success text-white py-2 text-center rounded-top">HABER</h5>
+                            <div id="drop-haber" class="zona-drop p-3 rounded-bottom" data-val="haber"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="contenedor-balance" style="display: none;">
+                    <div class="row g-2">
+                        <div class="col-4">
+                            <h6 class="text-center text-info fw-bold">ACTIVO</h6>
+                            <div id="drop-activo" class="zona-drop p-2 rounded shadow-sm" data-val="activo"></div>
+                        </div>
+                        <div class="col-4">
+                            <h6 class="text-center text-danger fw-bold">PASIVO</h6>
+                            <div id="drop-pasivo" class="zona-drop p-2 rounded shadow-sm" data-val="pasivo"></div>
+                        </div>
+                        <div class="col-4">
+                            <h6 class="text-center text-success fw-bold">CAPITAL</h6>
+                            <div id="drop-capital" class="zona-drop p-2 rounded shadow-sm" data-val="capital"></div>
+                        </div>
+                    </div>
+                    <div class="mt-3 p-3 bg-dark rounded border border-info text-center fw-bold text-white fs-5">
+                        Ecuación: $<span id="s-act" class="text-info">0</span> = $<span id="s-pas" class="text-danger">0</span> + $<span id="s-cap" class="text-success">0</span>
+                    </div>
+                </div>
+
+                <!-- Rediseño Total de Cascada -->
+                <div id="contenedor-cascada" style="display: none;">
+                    <p class="text-center text-muted mb-2">¿Esta cuenta SUMA (Ingreso) o RESTA (Gasto)?</p>
+                    <div class="row g-3 mb-4">
+                        <div class="col-6">
+                            <h5 class="text-center text-success fw-bold">SUMA (+)</h5>
+                            <div id="drop-suma" class="zona-drop p-2 rounded shadow-sm" data-val="suma"></div>
+                        </div>
+                        <div class="col-6">
+                            <h5 class="text-center text-danger fw-bold">RESTA (-)</h5>
+                            <div id="drop-resta" class="zona-drop p-2 rounded shadow-sm" data-val="resta"></div>
+                        </div>
+                    </div>
+                    <div id="reporte-final" class="bg-dark p-3 rounded border border-secondary mb-3">
+                        <h6 class="text-info border-bottom border-secondary pb-2 mb-2">Estado de Resultados Generado:</h6>
+                    </div>
+                    <div class="text-end fs-4 fw-bold text-info">
+                        Utilidad Neta: $<span id="utilidad-total">0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="pantalla-resultados" class="card p-5 text-center rounded-4" style="display: none;">
+            <h2 class="text-success fw-bold mb-3">¡Misión Cumplida!</h2>
+            <h4 class="mb-4 text-white">Puntuación Final: <span class="text-info" id="puntos-final">0</span></h4>
+            <a href="{% url 'menu_principal' %}" class="btn btn-info btn-lg rounded-pill px-5 fw-bold text-dark">Regresar al Menú</a>
+        </div>
+    </div>
+
+    <script>
+        const MECANICA = "{{ nivel.tipo_mecanica }}";
+        const preguntas = [
+            {% for p in preguntas %}
+            {
+                concepto: "{{ p.concepto }}",
+                correcta: "{{ p.respuesta_correcta|lower }}",
+                monto: {{ p.monto|default:0 }},
+                opciones: ["{{ p.respuesta_correcta }}", "{{ p.opcion_falsa_1 }}", "{{ p.opcion_falsa_2 }}", "{{ p.opcion_falsa_3 }}"]
+            },
+            {% endfor %}
+        ];
+
+        let idx = 0, pts = 0, timer;
+        let sumas = { activo: 0, pasivo: 0, capital: 0, utilidad: 0 };
+        let zonasIniciadas = false;
+
+        document.getElementById('total-cont').innerText = preguntas.length;
+
+        document.getElementById('btnComenzar').onclick = () => {
+            document.getElementById('pantalla-introduccion').style.display = 'none';
+            document.getElementById('pantalla-juego').style.display = 'block';
+            iniciarZonasArrastre(); 
+            cargarReto();
+        };
+
+        function iniciarZonasArrastre() {
+            if(zonasIniciadas) return;
+            const todosLosDrops = ['zona-origen', 'drop-debe', 'drop-haber', 'drop-activo', 'drop-pasivo', 'drop-capital', 'drop-suma', 'drop-resta'];
+            
+            todosLosDrops.forEach(id => {
+                const el = document.getElementById(id);
+                if(el) {
+                    new Sortable(el, {
+                        group: 'juego',
+                        onAdd: (e) => {
+                            if(id !== 'zona-origen') validarMovimiento(id, preguntas[idx], e.item);
+                        }
+                    });
+                }
+            });
+            zonasIniciadas = true;
+        }
+
+        function cargarReto() {
+            if (idx >= preguntas.length) return finalizar();
+            document.getElementById('actual').innerText = idx + 1;
+            const p = preguntas[idx];
+
+            ['trivia', 'cuenta_t', 'balance', 'cascada'].forEach(z => document.getElementById('contenedor-' + z).style.display = 'none');
+            document.getElementById('area-fichas').style.display = 'none';
+
+            if (MECANICA === 'trivia' || MECANICA === 'conexion') {
+                mostrarTrivia(p);
+            } else {
+                document.getElementById('area-fichas').style.display = 'flex';
+                mostrarArrastre(p);
+            }
+        }
+
+        function mostrarTrivia(p) {
+            document.getElementById('contenedor-trivia').style.display = 'block';
+            document.getElementById('pregunta-texto').innerText = p.concepto;
+            const btnCont = document.getElementById('opciones-trivia');
+            btnCont.innerHTML = '';
+            p.opciones.filter(o => o && o !== ".").sort(() => Math.random() - 0.5).forEach(op => {
+                const b = document.createElement('button');
+                b.className = 'btn btn-outline-info btn-lg py-3 fw-bold';
+                b.innerText = op;
+                b.onclick = () => {
+                    clearInterval(timer);
+                    if(op.toLowerCase() === p.correcta) pts++;
+                    idx++; cargarReto();
+                };
+                btnCont.appendChild(b);
+            });
+            if(MECANICA === 'trivia') iniciarTimer();
+        }
+
+        function mostrarArrastre(p) {
+            const origen = document.getElementById('zona-origen');
+            origen.innerHTML = `<div class="alert ficha-arrastrable m-0">${p.concepto} ${p.monto > 0 ? '$'+p.monto : ''}</div>`;
+            document.getElementById('contenedor-' + MECANICA).style.display = 'block';
+        }
+
+        function validarMovimiento(idZona, p, item_html) {
+            let esCorrecto = false;
+            const tagZona = idZona.includes('-') ? idZona.split('-')[1] : idZona;
+
+            if(tagZona === p.correcta) { 
+                esCorrecto = true; 
+                pts++; 
+                
+                // Si es nivel 3
+                if(MECANICA === 'balance'){ 
+                    sumas[tagZona] += p.monto; 
+                    actualizarPantallaBalance(); 
+                }
+                
+                // Si es nivel 4
+                if(MECANICA === 'cascada'){
+                    if(p.correcta === 'suma') sumas.utilidad += p.monto; else sumas.utilidad -= p.monto;
+                    const linea = document.createElement('div');
+                    linea.className = 'linea-reporte d-flex justify-content-between p-2 mb-1 text-white';
+                    linea.innerHTML = `<span>${p.concepto}</span> <span class="${p.correcta==='suma'?'monto-positivo':'monto-negativo'}">${p.correcta==='suma'?'+':'-'}$${p.monto}</span>`;
+                    document.getElementById('reporte-final').appendChild(linea);
+                    document.getElementById('utilidad-total').innerText = sumas.utilidad;
+                }
+            }
+
+            const el = document.getElementById(idZona);
+            el.classList.add(esCorrecto ? 'correcto-contorno' : 'incorrecto-contorno');
+            
+            setTimeout(() => { 
+                el.classList.remove('correcto-contorno', 'incorrecto-contorno'); 
+                item_html.remove(); // Desaparecemos la ficha para que no se acumulen
+                idx++; 
+                cargarReto(); 
+            }, 800);
+        }
+
+        function actualizarPantallaBalance() {
+            document.getElementById('s-act').innerText = sumas.activo;
+            document.getElementById('s-pas').innerText = sumas.pasivo;
+            document.getElementById('s-cap').innerText = sumas.capital;
+        }
+
+        function iniciarTimer() {
+            let t = 60; document.getElementById('timer').innerText = t; clearInterval(timer);
+            timer = setInterval(() => { t--; document.getElementById('timer').innerText = t; if(t <= 0){ clearInterval(timer); idx++; cargarReto(); } }, 1000);
+        }
+
+        function finalizar() {
+            document.getElementById('pantalla-juego').style.display = 'none';
+            document.getElementById('pantalla-resultados').style.display = 'block';
+            document.getElementById('puntos-final').innerText = pts;
+        }
+    </script>
+</body>
+</html>
