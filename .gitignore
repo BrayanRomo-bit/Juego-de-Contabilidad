@@ -4,7 +4,9 @@ env/
 
 # Archivos de la base de datos local
 db.sqlite3
-
+datos_juego.json
+*.sql
 # Archivos compilados de Python que no sirven en otras PC
 __pycache__/
 *.pyc
+.env

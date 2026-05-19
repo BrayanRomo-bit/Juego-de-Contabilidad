@@ -22,8 +22,6 @@ from niveles.views import menu_principal
 urlpatterns = [
     path('admin/', admin.site.urls),
     
-    # Esta línea soluciona el error: 
-    # Cuando el path esté vacío (''), carga el menú principal
     path('', menu_principal, name='home'),
     
     path('juego/', include('niveles.urls')),

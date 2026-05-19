@@ -67,7 +67,6 @@
                     <div class="d-grid gap-3" id="opciones-trivia"></div>
                 </div>
 
-                <!-- Corrección de ID: Se agregó el guion bajo cuenta_t -->
                 <div id="contenedor-cuenta_t" style="display: none;">
                     <div class="row">
                         <div class="col-6">
@@ -143,8 +142,10 @@
             },
             {% endfor %}
         ];
+        //las variables de todos los niveles
+        let numpreg = 0, pts = 0, timer;
 
-        let idx = 0, pts = 0, timer;
+        //diccionario para nivel 3 y 4
         let sumas = { activo: 0, pasivo: 0, capital: 0, utilidad: 0 };
         let zonasIniciadas = false;
 
@@ -156,10 +157,15 @@
             iniciarZonasArrastre(); 
             cargarReto();
         };
-
+        //esta funcion es para arrastrar y soltar
         function iniciarZonasArrastre() {
             if(zonasIniciadas) return;
-            const todosLosDrops = ['zona-origen', 'drop-debe', 'drop-haber', 'drop-activo', 'drop-pasivo', 'drop-capital', 'drop-suma', 'drop-resta'];
+            const todosLosDrops = [
+                'zona-origen',
+                'drop-debe','drop-haber',//nivel 2
+                'drop-activo','drop-pasivo','drop-capital', //nivel 3
+                'drop-suma','drop-resta'//nivel 4
+            ];
             
             todosLosDrops.forEach(id => {
                 const el = document.getElementById(id);
@@ -167,7 +173,7 @@
                     new Sortable(el, {
                         group: 'juego',
                         onAdd: (e) => {
-                            if(id !== 'zona-origen') validarMovimiento(id, preguntas[idx], e.item);
+                            if(id !== 'zona-origen') validarMovimiento(id, preguntas[numpreg], e.item);
                         }
                     });
                 }
@@ -176,26 +182,29 @@
         }
 
         function cargarReto() {
-            if (idx >= preguntas.length) return finalizar();
-            document.getElementById('actual').innerText = idx + 1;
-            const p = preguntas[idx];
+            // si se acaban las preguntas, finalizamos el juego
+            if (numpreg >= preguntas.length) return finalizar();
+            document.getElementById('actual').innerText = numpreg + 1;
+            const p = preguntas[numpreg];
 
             ['trivia', 'cuenta_t', 'balance', 'cascada'].forEach(z => document.getElementById('contenedor-' + z).style.display = 'none');
             document.getElementById('area-fichas').style.display = 'none';
-
+            //pal nivel 1 o 5 
             if (MECANICA === 'trivia' || MECANICA === 'conexion') {
                 mostrarTrivia(p);
             } else {
+                //pa los demas hacemos las fichas
                 document.getElementById('area-fichas').style.display = 'flex';
                 mostrarArrastre(p);
             }
         }
-
+        // pal 1 y 5 mostramos la trivia
         function mostrarTrivia(p) {
             document.getElementById('contenedor-trivia').style.display = 'block';
             document.getElementById('pregunta-texto').innerText = p.concepto;
             const btnCont = document.getElementById('opciones-trivia');
             btnCont.innerHTML = '';
+
             p.opciones.filter(o => o && o !== ".").sort(() => Math.random() - 0.5).forEach(op => {
                 const b = document.createElement('button');
                 b.className = 'btn btn-outline-info btn-lg py-3 fw-bold';
@@ -203,13 +212,13 @@
                 b.onclick = () => {
                     clearInterval(timer);
                     if(op.toLowerCase() === p.correcta) pts++;
-                    idx++; cargarReto();
+                    numpreg++; cargarReto();
                 };
                 btnCont.appendChild(b);
             });
             if(MECANICA === 'trivia') iniciarTimer();
         }
-
+        //pal 2, 3 y 4 mostramos la ficha arrastrable
         function mostrarArrastre(p) {
             const origen = document.getElementById('zona-origen');
             origen.innerHTML = `<div class="alert ficha-arrastrable m-0">${p.concepto} ${p.monto > 0 ? '$'+p.monto : ''}</div>`;
@@ -232,6 +241,7 @@
                 
                 // Si es nivel 4
                 if(MECANICA === 'cascada'){
+                    //si es ingreso se suma, si es gasto se resta xd
                     if(p.correcta === 'suma') sumas.utilidad += p.monto; else sumas.utilidad -= p.monto;
                     const linea = document.createElement('div');
                     linea.className = 'linea-reporte d-flex justify-content-between p-2 mb-1 text-white';
@@ -240,14 +250,14 @@
                     document.getElementById('utilidad-total').innerText = sumas.utilidad;
                 }
             }
-
+            
             const el = document.getElementById(idZona);
             el.classList.add(esCorrecto ? 'correcto-contorno' : 'incorrecto-contorno');
             
             setTimeout(() => { 
                 el.classList.remove('correcto-contorno', 'incorrecto-contorno'); 
                 item_html.remove(); // Desaparecemos la ficha para que no se acumulen
-                idx++; 
+                numpreg++; 
                 cargarReto(); 
             }, 800);
         }
@@ -260,7 +270,7 @@
 
         function iniciarTimer() {
             let t = 60; document.getElementById('timer').innerText = t; clearInterval(timer);
-            timer = setInterval(() => { t--; document.getElementById('timer').innerText = t; if(t <= 0){ clearInterval(timer); idx++; cargarReto(); } }, 1000);
+            timer = setInterval(() => { t--; document.getElementById('timer').innerText = t; if(t <= 0){ clearInterval(timer); numpreg++; cargarReto(); } }, 1000);
         }
 
         function finalizar() {

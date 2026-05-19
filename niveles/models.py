@@ -3,7 +3,6 @@
 from django.db import models
 
 class Nivel(models.Model):
-    # Definimos las opciones de mecánicas que tendrá tu juego
     OPCIONES_MECANICA = [
         ('trivia', 'Trivia de Velocidad'),
         ('cuenta_t', 'Arrastrar: Cuenta T (Cargo y Abono)'),
@@ -16,7 +15,6 @@ class Nivel(models.Model):
     titulo = models.CharField(max_length=100)
     texto_introduccion = models.TextField()
     
-    # ¡NUEVO CAMPO! Le decimos al nivel qué motor de juego usar
     tipo_mecanica = models.CharField(
         max_length=20, 
         choices=OPCIONES_MECANICA, 
@@ -31,7 +29,6 @@ class Pregunta(models.Model):
     concepto = models.CharField(max_length=255)
     respuesta_correcta = models.CharField(max_length=100)
     
-    # NUEVO CAMPO: Para guardar el valor en dinero de la cuenta (Ej. 5000)
     monto = models.IntegerField(default=0, blank=True, null=True)
     orden = models.IntegerField(default=0, blank=True, null=True)
     opcion_falsa_1 = models.CharField(max_length=100, blank=True, null=True)
